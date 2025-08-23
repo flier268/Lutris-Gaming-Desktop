@@ -34,16 +34,21 @@ ENV LC_ALL=zh_TW.UTF-8
 # Stage 2: Desktop Environment
 FROM base AS desktop
 
-# Install Xfce desktop environment, xRDP and Chinese support
+# Install Xfce desktop environment, VNC and Chinese support
 RUN apt-get update && apt-get install -y \
     xfce4 \
     xfce4-goodies \
     xfce4-terminal \
-    xrdp \
+    wget \
+    novnc \
+    websockify \
+    xvfb \
     dbus-x11 \
     x11-xserver-utils \
     x11-utils \
     xauth \
+    autocutsel \
+    xclip \
     # Chinese fonts and input method
     fonts-noto-cjk \
     fonts-noto-cjk-extra \
@@ -73,14 +78,19 @@ RUN apt-get update && apt-get install -y \
     2>/dev/null || echo "Some Chinese table packages not available, continuing..." \
     && rm -rf /var/lib/apt/lists/*
 
-# Configure xRDP
-RUN sed -i 's/3389/3389/g' /etc/xrdp/xrdp.ini
-RUN sed -i 's/max_bpp=32/#max_bpp=32\nmax_bpp=128/g' /etc/xrdp/xrdp.ini
-RUN sed -i 's/xserverbpp=24/#xserverbpp=24\nxserverbpp=128/g' /etc/xrdp/xrdp.ini
+# Install TigerVNC and VirtualGL for better 3D acceleration support
+RUN apt-get update && apt-get install -y tigervnc-standalone-server tigervnc-common \
+    && wget -O virtualgl.deb https://github.com/VirtualGL/virtualgl/releases/download/3.1.1/virtualgl_3.1.1_amd64.deb \
+    && apt-get install -y ./virtualgl.deb \
+    && rm -f virtualgl.deb \
+    && rm -rf /var/lib/apt/lists/*
 
-# Configure Xvnc resolution support in sesman.ini
-RUN sed -i '/^param=96$/a param=-geometry\nparam=1920x1080\nparam=-depth\nparam=24' /etc/xrdp/sesman.ini
+# Configure VNC
+RUN mkdir -p /home/gamer/.vnc
 RUN echo "xfce4-session" > /etc/skel/.xsession
+
+# Configure display and resolution support
+RUN mkdir -p /etc/X11/xorg.conf.d
 
 # Stage 3: Graphics and GPU support
 FROM desktop AS graphics
@@ -106,6 +116,16 @@ RUN apt-get update && apt-get install -y \
     libasound2t64 \
     libxtst6 \
     && rm -rf /var/lib/apt/lists/*
+
+# Install VirtualGL latest version for GPU acceleration in VNC
+RUN apt-get update && apt-get install -y jq wget && \
+    LATEST_VERSION=$(curl -s https://api.github.com/repos/VirtualGL/virtualgl/releases/latest | jq -r '.tag_name') && \
+    DOWNLOAD_URL="https://github.com/VirtualGL/virtualgl/releases/download/${LATEST_VERSION}/virtualgl_${LATEST_VERSION}_amd64.deb" && \
+    echo "Downloading VirtualGL ${LATEST_VERSION} from ${DOWNLOAD_URL}" && \
+    wget -O /tmp/virtualgl.deb "${DOWNLOAD_URL}" && \
+    apt-get install -y /tmp/virtualgl.deb && \
+    rm /tmp/virtualgl.deb && \
+    rm -rf /var/lib/apt/lists/*
 
 # Stage 4: Gaming and Flatpak
 FROM graphics AS gaming
@@ -170,8 +190,8 @@ RUN echo "xfce4-session" > /home/$USER/.xsession && \
 
 # Note: System Lutris is already installed in the gaming stage
 
-# Expose xRDP port
-EXPOSE 3389
+# Expose VNC ports
+EXPOSE 5900 6080
 
 # Set working directory
 WORKDIR /home/$USER

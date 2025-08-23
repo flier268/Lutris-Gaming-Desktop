@@ -4,14 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a Docker-based gaming desktop environment featuring Ubuntu 24.04 with Chinese language support, optimized for Taiwan users. The project creates a containerized Xfce desktop with Lutris gaming platform, accessible via xRDP remote desktop protocol.
+This is a Docker-based gaming desktop environment featuring Ubuntu 24.04 with Chinese language support, optimized for Taiwan users. The project creates a containerized Xfce desktop with Lutris gaming platform, accessible via VNC with web interface support.
 
 ## Architecture
 
 ### Multi-stage Docker Build
 The Dockerfile uses 5 stages for optimized builds:
 1. **base**: Ubuntu 24.04 with Taiwan NCHC mirror configuration and locales
-2. **desktop**: Xfce desktop environment, xRDP, Chinese fonts and input methods
+2. **desktop**: Xfce desktop environment, VNC server, Chinese fonts and input methods
 3. **graphics**: GPU drivers and graphics utilities (NVIDIA/AMD support)
 4. **gaming**: Wine, Lutris, Flatpak installation
 5. **final**: User setup, configuration files, and startup scripts
@@ -55,12 +55,16 @@ docker-compose down
 ### Service Management (inside container)
 ```bash
 # Restart core services
-sudo service xrdp restart
+# Restart VNC services
+vncserver -kill :1
+vncserver :1 -geometry 1920x1080
 sudo service dbus restart
 fcitx5 -d --replace
 
 # Check service status
-sudo service xrdp status
+# Check VNC status
+pgrep -f "Xvnc.*:1"
+pgrep -f "websockify.*6080"
 pgrep -x "fcitx5"
 ```
 
@@ -112,7 +116,8 @@ When modifying this project:
 5. **Mirror Changes**: Update `configs/setup-mirror.sh` and NCHC sources
 
 ## Connection Details
-- **Protocol**: xRDP on port 3389
+- **VNC Client**: localhost:5900
+- **Web Browser**: http://localhost:6080
 - **Credentials**: gamer/gamer (configurable)
 - **Chinese Input**: Ctrl+Space to toggle, Fcitx5 with Chewing/Pinyin
 - **Desktop**: Xfce4 with Chinese localization

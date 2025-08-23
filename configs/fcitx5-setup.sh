@@ -103,5 +103,5 @@ AllowInputMethodForPassword=False
 PreeditInPassword=False
 EOF
 
-# Make setup script executable
-chmod +x ~/.config/fcitx5-setup.sh
+# Fcitx5 setup completed
+echo "Fcitx5 configuration files created successfully"

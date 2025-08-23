@@ -1,6 +1,6 @@
 # Lutris Gaming Desktop Docker
 
-Ubuntu 24.04-based Docker container with Xfce desktop environment, Chinese language support, Taiwan NCHC mirror optimization, Flatpak, Lutris, and xRDP support with GPU acceleration.
+Ubuntu 24.04-based Docker container with Xfce desktop environment, Chinese language support, Taiwan NCHC mirror optimization, Lutris, and VNC support with GPU acceleration and Proton GE integration.
 
 ## Features
 
@@ -10,11 +10,11 @@ Ubuntu 24.04-based Docker container with Xfce desktop environment, Chinese langu
 - **Chinese fonts** (Noto CJK, WenQuanYi, etc.)
 - **Chinese input method** (Fcitx5 with Chewing)
 - **Xfce** desktop environment
-- **xRDP** for remote desktop access
-- **Flatpak** package manager with CDN optimization
-- **Lutris** gaming platform
-- **Wine** for Windows games
-- **GPU support** (NVIDIA/AMD)
+- **VNC** with noVNC web interface for remote desktop access
+- **Lutris** gaming platform (system installation)
+- **Wine** with gaming optimizations
+- **Proton GE** for enhanced game compatibility
+- **GPU support** (NVIDIA/AMD) with OpenGL and Vulkan
 - **Multi-stage build** for optimized image size
 
 ## Prerequisites
@@ -44,8 +44,9 @@ sudo systemctl restart docker
    docker-compose up -d
    ```
 
-3. **Connect via RDP:**
-   - **Host:** `localhost:3389`
+3. **Connect via VNC:**
+   - **VNC Client:** `localhost:5900`
+   - **Web Browser:** `http://localhost:6080`
    - **Username:** `gamer`
    - **Password:** `gamer`
 
@@ -88,10 +89,11 @@ group_add:
 ## Installed Software
 
 - **Gaming:** 
-  - **Lutris:** Installed via Flatpak for simplified dependency management
-  - **Wine:** System-wide installation with Winetricks
+  - **Lutris:** System installation for optimal performance
+  - **Wine:** System-wide installation with gaming optimizations
+  - **Proton GE:** Latest community version with DXVK/VKD3D support
 - **Desktop:** Xfce4, xfce4-goodies, xfce4-terminal
-- **Remote Access:** xRDP
+- **Remote Access:** VNC with noVNC web interface
 - **Package Management:** Flatpak with Flathub repository
 - **Graphics:** Mesa utils, Vulkan tools, GPU drivers
 - **Audio:** PulseAudio support
@@ -110,8 +112,8 @@ group_add:
 
 ## Ports
 
-- `3389`: xRDP (Remote Desktop Protocol)
-- `5900`: VNC (optional, currently disabled)
+- `5900`: VNC (Virtual Network Computing)
+- `6080`: noVNC web interface
 
 ## Mirror Configuration
 
@@ -138,13 +140,17 @@ docker exec -it lutris-gaming-desktop nvidia-smi  # NVIDIA
 docker exec -it lutris-gaming-desktop glxinfo | grep "OpenGL"  # General
 ```
 
-### xRDP Connection Issues:
+### VNC Connection Issues:
 ```bash
-# Check xRDP status
-docker exec -it lutris-gaming-desktop sudo service xrdp status
+# Check VNC server status
+docker exec -it lutris-gaming-desktop pgrep -f "Xvnc.*:1"
 
-# Restart services
-docker exec -it lutris-gaming-desktop sudo service xrdp restart
+# Check noVNC web interface
+docker exec -it lutris-gaming-desktop pgrep -f "websockify.*6080"
+
+# Restart VNC server
+docker exec -it lutris-gaming-desktop vncserver -kill :1
+docker exec -it lutris-gaming-desktop vncserver :1 -geometry 1920x1080
 ```
 
 ### Audio Issues:

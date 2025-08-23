@@ -1,4 +1,4 @@
-version: '3.8'
+# Docker Compose file for Lutris Gaming Desktop with VNC
 
 services:
   lutris-gaming-desktop:
@@ -34,16 +34,16 @@ services:
     #   - video
     
     ports:
-      - "3389:3389"  # xRDP
-      - "5900:5900"  # VNC (optional)
+      - "5900:5900"  # VNC
+      - "6080:6080"  # noVNC (web interface)
     
     volumes:
       # Persistent user data (selective mounting to preserve container files)
       - ./data/lutris_games:/home/gamer/Games
       - ./data/lutris_home:/home/gamer/persistent
-      
-      # Wine data (commented out to avoid permission issues)
-      # - ./data/wine_data:/home/gamer/.wine
+      - ./data/lutris_config:/home/gamer/.config/lutris
+      - ./data/wine_data:/home/gamer/.wine
+      - ./data/local_share:/home/gamer/.local/share
       
       
       # Optional: Host directories for file sharing
@@ -53,14 +53,14 @@ services:
       - /dev/dri:/dev/dri
       - /dev/snd:/dev/snd
       
-      # X11 socket for potential local display
-      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # X11 socket for potential local display (commented out to avoid conflicts)
+      # - /tmp/.X11-unix:/tmp/.X11-unix:rw
     
     environment:
-      - DISPLAY=:10
+      - DISPLAY=:0
       - USER=gamer
-      - PASSWORD=gamer
-      - TZ=UTC
+      - VNC_PASSWORD=gamer
+      - TZ=Asia/Taipei
       - PULSE_RUNTIME_PATH=/var/run/pulse
       - XDG_RUNTIME_DIR=/run/user/1000
       
@@ -68,7 +68,6 @@ services:
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=all
       - __GL_SYNC_TO_VBLANK=0
-      - __GL_SYNC_DISPLAY_DEVICE=DP-0
       
     # Security and capabilities
     cap_add:
@@ -83,7 +82,7 @@ services:
       - apparmor:unconfined
     
     # Network configuration
-    network_mode: bridge
+    # network_mode: bridge
     
     # Resource limits (adjust based on your system)
     mem_limit: 8g
@@ -95,7 +94,7 @@ services:
     
     # Health check
     healthcheck:
-      test: ["CMD", "pgrep", "xrdp"]
+      test: ["CMD", "pgrep", "-f", "Xvnc.*:0"]
       interval: 30s
       timeout: 10s
       retries: 3
