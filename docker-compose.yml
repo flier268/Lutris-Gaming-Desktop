@@ -1,0 +1,118 @@
+version: '3.8'
+
+services:
+  lutris-gaming-desktop:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: final
+    image: lutris-gaming-desktop:latest
+    container_name: lutris-gaming-desktop
+    hostname: gaming-desktop
+    
+    # GPU support - uncomment the appropriate section based on your GPU
+    
+    # For NVIDIA GPUs (requires nvidia-container-toolkit)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, utility, compute, graphics, video]
+    
+    # Alternative NVIDIA configuration
+    # runtime: nvidia
+    # environment:
+    #   - NVIDIA_VISIBLE_DEVICES=all
+    #   - NVIDIA_DRIVER_CAPABILITIES=all
+    
+    # For AMD GPUs
+    # devices:
+    #   - /dev/dri:/dev/dri
+    # group_add:
+    #   - video
+    
+    ports:
+      - "3389:3389"  # xRDP
+      - "5900:5900"  # VNC (optional)
+    
+    volumes:
+      # Persistent user data (selective mounting to preserve container files)
+      - ./data/lutris_games:/home/gamer/Games
+      - ./data/lutris_home:/home/gamer/persistent
+      
+      # Wine data (commented out to avoid permission issues)
+      # - ./data/wine_data:/home/gamer/.wine
+      
+      
+      # Optional: Host directories for file sharing
+      # - ./shared:/home/gamer/shared
+      
+      # GPU and audio device access
+      - /dev/dri:/dev/dri
+      - /dev/snd:/dev/snd
+      
+      # X11 socket for potential local display
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    
+    environment:
+      - DISPLAY=:10
+      - USER=gamer
+      - PASSWORD=gamer
+      - TZ=UTC
+      - PULSE_RUNTIME_PATH=/var/run/pulse
+      - XDG_RUNTIME_DIR=/run/user/1000
+      
+      # GPU environment variables
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - __GL_SYNC_TO_VBLANK=0
+      - __GL_SYNC_DISPLAY_DEVICE=DP-0
+      
+    # Security and capabilities
+    cap_add:
+      - SYS_ADMIN  # Required for some Wine applications
+      - NET_ADMIN  # Network configuration
+      - SYS_PTRACE # Required for debugging and some sandboxing features
+      - SETUID     # Required for user namespace operations
+      - SETGID     # Required for group operations
+    
+    security_opt:
+      - seccomp:unconfined  # Some games may require this
+      - apparmor:unconfined
+    
+    # Network configuration
+    network_mode: bridge
+    
+    # Resource limits (adjust based on your system)
+    mem_limit: 8g
+    memswap_limit: 8g
+    shm_size: 2g
+    
+    # Restart policy
+    restart: unless-stopped
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "pgrep", "xrdp"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+# volumes:
+#   lutris_home:
+#     driver: local
+#   lutris_games:
+#     driver: local
+#   lutris_config:
+#     driver: local
+#   lutris_local:
+#     driver: local
+#   wine_data:
+#     driver: local
+
+networks:
+  default:
+    driver: bridge
