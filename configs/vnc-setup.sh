@@ -59,6 +59,7 @@ geometry=1920x1080
 depth=24
 dpi=96
 desktop=Lutris Gaming Desktop
+localhost=no
 EOF
 
 echo "VNC setup completed"
