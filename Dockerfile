@@ -68,6 +68,14 @@ RUN apt-get update && apt-get install -y \
     fcitx5-config-qt \
     language-pack-zh-hant \
     language-pack-zh-hans \
+    # Web browsers - install from Mozilla PPA for better container compatibility
+    software-properties-common \
+    && add-apt-repository -y ppa:mozillateam/ppa \
+    && echo 'Package: *\nPin: release o=LP-PPA-mozillateam\nPin-Priority: 1001' | tee /etc/apt/preferences.d/mozilla-firefox \
+    && apt-get update && apt-get install -y \
+    firefox \
+    firefox-locale-zh-hant \
+    firefox-locale-zh-hans \
     && rm -rf /var/lib/apt/lists/*
 
 # Install additional Chinese input method tables (optional)
